@@ -1,0 +1,5 @@
+click==8.4.0
+colorama==0.4.6
+h11==0.16.0
+python-dotenv==1.2.2
+uvicorn==0.47.0
