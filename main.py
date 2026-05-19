@@ -12,6 +12,7 @@ class Student(BaseModel):
     Grade:str
 database=[]
 
+#add new student in database
 @app.post("/students")
 def add_stu(student:Student):
     database.append(student.dict())
@@ -19,7 +20,7 @@ def add_stu(student:Student):
         "massage":"Student is Added Successfully",
         "Student":student
     }
-
+#Print all object
 @app.get("/students")
 def get_stu():
     return {"Total Student": len(database),
@@ -40,3 +41,24 @@ def search_id(ID:str):
     for studentInfo in database:
         if studentInfo["ID"]==ID:
             return {"Massage":"Registerd Student", "Info":studentInfo}
+#Edit existing object
+@app.put("/students/{ID}")
+def edit_student(ID: str, student:Student):
+    for i in database:
+        if i["ID"]==ID:
+            i["name"]=student.name
+            i["Grade"]=student.Grade
+            return{
+                "Massage": "Student Information successfully updated",
+                "Updated Info": i
+            }
+    return{"Massage":"Student Not found"}
+
+#Delete from database
+@app.delete("/student/{ID}")
+def delete_entity(ID:str):
+    for i in database:
+        if i["ID"]==ID:
+            database.remove(i)
+            return {"Massage":f"Student ID {ID} is successfully deleted from Database"}
+    return {"Massage":"Student Not found"}
