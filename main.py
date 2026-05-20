@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, validator
 
 app=FastAPI(
     title="Student Management System",
@@ -10,6 +10,13 @@ class Student(BaseModel):
     name:str
     ID:str
     Grade:str
+    tax: float=None
+    #Add custom validator. we can use { @validator and @root_validator}
+    @validator('tax')
+    def validate_tax(cls, v):
+        if v is not None and v<0:
+            raise ValueError("Tax can't be Nagetive value")
+        return v
 database=[]
 
 #add new student in database
