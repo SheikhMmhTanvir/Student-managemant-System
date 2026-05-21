@@ -1,13 +1,21 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field, validator
+from fastapi.middleware.cors import CORSMiddleware
 
 app=FastAPI(
     title="Student Management System",
     description="We want CRUD Oparation ",
     version="1.0.0"
 )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 class Student(BaseModel):
-    name:str
+    name:str=Field(..., min_length=5)
     ID:str
     Grade:str
     tax: float=None
@@ -17,6 +25,12 @@ class Student(BaseModel):
         if v is not None and v<0:
             raise ValueError("Tax can't be Nagetive value")
         return v
+    @classmethod
+    @validator("name")
+    def validate_name(cls, nm):
+        if len(nm)<5:
+            raise ValueError("Increase ur name length")
+        return nm
 database=[]
 
 #add new student in database
@@ -33,7 +47,7 @@ def get_stu():
     return {"Total Student": len(database),
             "Students": database}
 #Create Filter upon grade
-@app.get("/students/{Grade}")
+@app.get("/students/grade/{Grade}")
 def ctgry(Grade:str):
     temp=[]
     for i in database:
@@ -42,7 +56,7 @@ def ctgry(Grade:str):
     return {"total":f"Total [{Grade}] is {len(temp)}", "stuendt":temp}
 
 #Create Filter upon ID
-@app.get("/stuents/{ID}")
+@app.get("/students/id/{ID}")
 def search_id(ID:str):
     ans=[]
     for studentInfo in database:
@@ -55,6 +69,7 @@ def edit_student(ID: str, student:Student):
         if i["ID"]==ID:
             i["name"]=student.name
             i["Grade"]=student.Grade
+            i["tax"]=student.tax
             return{
                 "Massage": "Student Information successfully updated",
                 "Updated Info": i
@@ -62,7 +77,7 @@ def edit_student(ID: str, student:Student):
     return{"Massage":"Student Not found"}
 
 #Delete from database
-@app.delete("/student/{ID}")
+@app.delete("/student/id/{ID}")
 def delete_entity(ID:str):
     for i in database:
         if i["ID"]==ID:

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-gray-100 p-8">
+    <div class="max-w-5xl mx-auto bg-white p-6 rounded-xl shadow-lg">
+      <h1 class="text-3xl font-bold text-center mb-6">
+        Student Management System
+      </h1>
+
+      <!-- Add Student -->
+      <div class="grid grid-cols-2 gap-4 mb-6">
+        <input
+          id="name"
+          type="text"
+          placeholder="Name"
+          class="border p-2 rounded"
+        />
+        <input
+          id="id"
+          type="text"
+          placeholder="ID"
+          class="border p-2 rounded"
+        />
+        <input
+          id="grade"
+          type="text"
+          placeholder="Grade"
+          class="border p-2 rounded"
+        />
+        <input
+          id="tax"
+          type="number"
+          placeholder="Tax"
+          class="border p-2 rounded"
+        />
+
+        <button
+          onclick="addStudent()"
+          class="col-span-2 bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
+        >
+          Add Student
+        </button>
+      </div>
+
+      <!-- Search -->
+      <div class="flex gap-4 mb-6">
+        <input
+          id="searchID"
+          type="text"
+          placeholder="Search by ID"
+          class="border p-2 rounded w-full"
+        />
+        <button
+          onclick="searchStudent()"
+          class="bg-green-500 text-white px-4 rounded hover:bg-green-600"
+        >
+          Search
+        </button>
+      </div>
+      <div id="searchResult" class="mt-4 hidden bg-blue-100 p-4 rounded">
+        <h2 class="font-bold text-lg mb-2">Search Result</h2>
+        <p><strong>Name:</strong> <span id="resultName"></span></p>
+        <p><strong>ID:</strong> <span id="resultID"></span></p>
+        <p><strong>Grade:</strong> <span id="resultGrade"></span></p>
+        <p><strong>Tax:</strong> <span id="resultTax"></span></p>
+      </div>
+
+      <!-- Student Table -->
+      <table class="w-full border border-gray-300">
+        <thead>
+          <tr class="bg-gray-200">
+            <th class="border p-2">Name</th>
+            <th class="border p-2">ID</th>
+            <th class="border p-2">Grade</th>
+            <th class="border p-2">Tax</th>
+            <th class="border p-2">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studentTable"></tbody>
+      </table>
+    </div>
+
+    <script>
+      const API = "http://127.0.0.1:8000";
+
+      // Load all students
+      async function loadStudents() {
+        const response = await fetch(`${API}/students`);
+        const data = await response.json();
+
+        const table = document.getElementById("studentTable");
+        table.innerHTML = "";
+
+        data.Students.forEach((student) => {
+          table.innerHTML += `
+        <tr>
+            <td class="border p-2">${student.name}</td>
+            <td class="border p-2">${student.ID}</td>
+            <td class="border p-2">${student.Grade}</td>
+            <td class="border p-2">${student.tax ?? "N/A"}</td>
+            <td class="border p-2 space-x-2">
+                <button onclick="updateStudent('${student.ID}')"
+                    class="bg-yellow-500 text-white px-2 py-1 rounded hover:bg-yellow-600">
+                    Update
+                </button>
+
+                <button onclick="deleteStudent('${student.ID}')"
+                    class="bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">
+                    Delete
+                </button>
+            </td>
+        </tr>
+        `;
+        });
+      }
+
+      // Add student
+      async function addStudent() {
+        const student = {
+          name: document.getElementById("name").value,
+          ID: document.getElementById("id").value,
+          Grade: document.getElementById("grade").value,
+          tax: parseFloat(document.getElementById("tax").value) || null,
+        };
+
+        await fetch(`${API}/students`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(student),
+        });
+
+        clearInputs();
+        loadStudents();
+      }
+
+      // Delete student
+      async function deleteStudent(ID) {
+        await fetch(`${API}/student/${ID}`, {
+          method: "DELETE",
+        });
+
+        loadStudents();
+      }
+
+      // Update student
+      async function updateStudent(ID) {
+        const name = prompt("Enter new name:");
+        const grade = prompt("Enter new grade:");
+        const tax = prompt("Enter new tax:");
+
+        const student = {
+          name: name,
+          ID: ID,
+          Grade: grade,
+          tax: parseFloat(tax) || null,
+        };
+
+        await fetch(`${API}/students/${ID}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(student),
+        });
+
+        loadStudents();
+      }
+
+      // Search student by ID
+      async function searchStudent() {
+        const ID = document.getElementById("searchID").value;
+
+        const response = await fetch(`${API}/students/id/${ID}`);
+        const data = await response.json();
+
+        if (data.Info) {
+          document.getElementById("resultName").innerText = data.Info.name;
+          document.getElementById("resultID").innerText = data.Info.ID;
+          document.getElementById("resultGrade").innerText = data.Info.Grade;
+          document.getElementById("resultTax").innerText =
+            data.Info.tax ?? "N/A";
+
+          document.getElementById("searchResult").classList.remove("hidden");
+        } else {
+          document.getElementById("searchResult").innerHTML = `
+            <p class="text-red-500 font-bold">${data.Message}</p>
+        `;
+          document.getElementById("searchResult").classList.remove("hidden");
+        }
+      }
+
+      // Clear input fields
+      function clearInputs() {
+        document.getElementById("name").value = "";
+        document.getElementById("id").value = "";
+        document.getElementById("grade").value = "";
+        document.getElementById("tax").value = "";
+      }
+
+      // Initial load
+      loadStudents();
+    </script>
+  </body>
+</html>
